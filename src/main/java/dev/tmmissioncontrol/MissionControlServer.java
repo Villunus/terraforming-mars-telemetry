@@ -506,6 +506,10 @@ public final class MissionControlServer {
         com.google.gson.JsonElement snapshot = gson.toJsonTree(state.snapshot());
         if (snapshot.isJsonObject()) {
             SoloHistory.apply(snapshot.getAsJsonObject());
+            String version = GithubMsiUpdater.currentVersion();
+            if (Character.isDigit(version.charAt(0))) { // "(unknown)" outside a packaged build
+                snapshot.getAsJsonObject().addProperty("version", version);
+            }
         }
         byte[] body = gson.toJson(snapshot).getBytes(StandardCharsets.UTF_8);
         exchange.getResponseHeaders().add("Content-Type", "application/json; charset=utf-8");

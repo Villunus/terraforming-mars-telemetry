@@ -107,8 +107,12 @@ function tileIcon(kind) {
 }
 
 function renderPlacements(p) {
+  // All cities, as Mayor counts them; off-Mars ones (Phobos Space Haven, Ganymede Colony...) are in the hover text.
+  const cities = Math.max(p.cities ?? 0, p.citiesOnMars ?? 0);
+  const onMars = p.citiesOnMars ?? 0;
+  const offMars = cities - onMars;
   const tiles = [
-    ["city", p.citiesOnMars ?? 0, "cities on Mars"],
+    ["city", cities, offMars ? `cities (${onMars} on Mars, ${offMars} off Mars)` : "cities"],
     ["greenery", p.greeneries ?? 0, "greeneries"],
     ["ocean", p.oceans ?? 0, "oceans"],
   ];
@@ -2490,6 +2494,8 @@ async function tick() {
     lastStateText = text;
     const data = JSON.parse(text);
     // Set here, not in render: a saved past game shouldn't change it.
+    $("app-version").hidden = !data.version;
+    $("app-version").textContent = data.version ? "v" + data.version : "";
     for (const [id, key] of Object.entries(SPEAK_BUTTONS)) $(id).setAttribute("aria-pressed", String(!!data[key]));
     $("speak-moves-btn").title = "Say each move an opponent makes, on this PC" + (data.speechBundle ? ". " + data.speechBundle : "");
     lastLive = !!data.live;

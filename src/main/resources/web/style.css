@@ -61,6 +61,7 @@ h1.brand { margin: 0; display: flex; align-items: center; gap: 12px; font-weight
 .meta .meta-param { font-weight: inherit; vertical-align: middle; }
 .update { margin: 6px 0 0; color: #ffe08a; font-size: 0.85rem; }
 .meta-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 4px 0 0; }
+.app-version { color: var(--muted); font-size: 0.8rem; font-variant-numeric: tabular-nums; }
 .games-btn {
   margin: 0;
   padding: 4px 12px;
