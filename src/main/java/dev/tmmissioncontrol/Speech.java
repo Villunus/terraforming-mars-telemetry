@@ -80,19 +80,14 @@ final class Speech {
         return switch (move.kind()) {
             case "bonus" -> new String[0]; // someone else's trade, already announced
             case "card" -> new String[] {who + "-plays", exists.test(card) ? card : "moves/card"};
-            case "action", "corp-action" -> exists.test(card) ? usesAction(who, card, exists)
+            case "action", "corp-action" -> exists.test("actions/" + slug)
+                    ? new String[] {who + "-uses", "actions/" + slug} // "Birds action", so it isn't taken for playing the card
                     : new String[] {who, exists.test(moves) ? moves : "moves/other"};
             case "project" -> "buildcolony".equals(slug) ? new String[0] // announced as a colony, with where
                     : new String[] {who, exists.test(moves + "-" + slug) ? moves + "-" + slug : moves};
             default -> new String[] {who, exists.test(moves + "-" + slug) ? moves + "-" + slug
                     : exists.test(moves) ? moves : "moves/other"};
         };
-    }
-
-    /** "Opponent uses Birds action", so it isn't taken for playing the card. */
-    private static String[] usesAction(String who, String card, java.util.function.Predicate<String> exists) {
-        String action = "words/action";
-        return exists.test(action) ? new String[] {who + "-uses", card, action} : new String[] {who + "-uses", card};
     }
 
     static String slug(String name) {
