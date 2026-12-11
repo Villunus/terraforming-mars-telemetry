@@ -141,7 +141,8 @@ function renderTags(p) {
 
 /** The played cards behind one tag count, in play order; the corporation covers whatever the cards don't. */
 function tagCardList(p, tag, count) {
-  const cards = [...(p.greenCards || []), ...(p.blueCards || []), ...(p.events || [])]
+  // Played events are face down, so only their event tag counts.
+  const cards = [...(p.greenCards || []), ...(p.blueCards || []), ...(tag === "event" ? p.events || [] : [])]
     .map((c) => ({ c, n: tag === "none"
       ? ((c.tags || []).length ? 0 : 1)
       : (c.tags || []).filter((t) => String(t).toLowerCase() === tag).length }))

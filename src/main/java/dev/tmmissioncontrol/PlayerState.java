@@ -128,8 +128,12 @@ public final class PlayerState {
         } else {
             greenCards.add(card);
         }
+        // A played event goes face down: it counts as an event, but its other tags no longer count.
+        boolean event = "red".equalsIgnoreCase(card.color);
         for (String tag : card.tags) {
-            addTag(tag);
+            if (!event || "event".equalsIgnoreCase(tag)) {
+                addTag(tag);
+            }
         }
         if (card.tags.isEmpty() && card.color != null) { // a card missing from the catalog has no tags either
             addTag(NO_TAG);
