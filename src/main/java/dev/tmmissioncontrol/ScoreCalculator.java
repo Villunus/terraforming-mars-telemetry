@@ -91,20 +91,23 @@ public final class ScoreCalculator {
         return b;
     }
 
+    /** VP the city on this hex earns from adjacent greeneries, whoever owns them; 0 when there's no city. */
+    static int cityVp(GameState state, int hex) {
+        PlacedTile tile = state.tiles.get(hex);
+        if (tile == null || !tile.city() || !BoardLayout.onMars(hex)) {
+            return 0;
+        }
+        return (int) BoardLayout.neighbors(hex).stream()
+                .map(state.tiles::get)
+                .filter(other -> other != null && other.greenery())
+                .count();
+    }
+
     private static void applyBoard(GameState state, Map<Integer, Breakdown> byId) {
         for (PlacedTile tile : state.tiles.values()) {
             Breakdown owner = byId.get(tile.ownerId);
-            if (tile.city() && BoardLayout.onMars(tile.hex) && owner != null) {
-                int greeneries = 0;
-                for (int adj : BoardLayout.neighbors(tile.hex)) {
-                    PlacedTile other = state.tiles.get(adj);
-                    if (other != null && other.greenery()) {
-                        greeneries++;
-                    }
-                }
-                if (greeneries > 0) {
-                    owner.cities += greeneries;
-                }
+            if (owner != null) {
+                owner.cities += cityVp(state, tile.hex);
             }
             if (tile.capital() && owner != null) {
                 int oceans = 0;

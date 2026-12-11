@@ -1464,7 +1464,28 @@ public final class LogParser {
             tile.type = kind;
             tile.ownerId = playerId;
         }
+        if (tile.city()) {
+            String cause = causeFor(state.player(playerId));
+            boolean ownPlay = state.activePlay == null || state.activePlay.playerId == playerId;
+            tile.source = ownPlay && !"Other".equals(cause) ? cause : "City";
+        }
+        // Any city touching this hex can gain (or lose) a greenery; note the VP against that city.
+        Map<Integer, Integer> before = new java.util.LinkedHashMap<>();
+        before.put(hex, ScoreCalculator.cityVp(state, hex));
+        for (int adj : BoardLayout.neighbors(hex)) {
+            before.put(adj, ScoreCalculator.cityVp(state, adj));
+        }
         state.tiles.put(hex, tile);
+        before.forEach((at, was) -> {
+            PlacedTile city = state.tiles.get(at);
+            int delta = ScoreCalculator.cityVp(state, at) - was;
+            if (city != null && delta != 0) {
+                ScoreEvent event = state.addScoreEvent(city.ownerId, "city", city.source, delta);
+                if (event != null) {
+                    event.hex = at;
+                }
+            }
+        });
     }
 
     private static String standardProjectName(String raw) {

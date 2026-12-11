@@ -2795,7 +2795,7 @@
     "vp": null,
     "resources": {},
     "production": {
-      "energy": 1,
+      "energy": -1,
       "mc": 4
     },
     "extra": "Special Tile\n( Place this tile. 1 VP PER ADJACENT CITY TILE.)\nVP: 1/City*",
@@ -3247,7 +3247,7 @@
       "plant": 2
     },
     "production": {
-      "energy": 1,
+      "energy": -1,
       "mc": 4
     },
     "extra": "",
@@ -3486,7 +3486,7 @@
     "vp": null,
     "resources": {},
     "production": {
-      "energy": 1,
+      "energy": -1,
       "mc": 2
     },
     "extra": "City Tile*\n( Place a City tile ADJACENT TO AT LEAST 2 OTHER CITY TILES.)",
@@ -4705,7 +4705,7 @@
     "vp": null,
     "resources": {},
     "production": {
-      "energy": 1,
+      "energy": -1,
       "mc": 1,
       "ti": 1
     },
@@ -4752,7 +4752,7 @@
       "city": 1
     },
     "production": {
-      "energy": 1,
+      "energy": -1,
       "mc": 3
     },
     "extra": "",

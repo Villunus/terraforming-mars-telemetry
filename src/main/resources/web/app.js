@@ -346,9 +346,20 @@ function placeTip(tip) {
   const edge = 8;
   const r = pop.getBoundingClientRect();
   if (!r.width) return;
-  const over = r.right - (document.documentElement.clientWidth - edge);
-  if (over > 0) pop.style.left = `${-Math.min(over, Math.max(0, r.left - edge))}px`;
-  if (r.top < edge) {
+  // A panel that hides its overflow cuts a tooltip off before the window does.
+  let left = 0;
+  let top = 0;
+  let right = document.documentElement.clientWidth;
+  for (let box = tip.parentElement; box && box !== document.body; box = box.parentElement) {
+    if (getComputedStyle(box).overflowX === "visible") continue;
+    const b = box.getBoundingClientRect();
+    left = Math.max(left, b.left);
+    top = Math.max(top, b.top);
+    right = Math.min(right, b.right);
+  }
+  const over = r.right - (right - edge);
+  if (over > 0) pop.style.left = `${-Math.min(over, Math.max(0, r.left - left - edge))}px`;
+  if (r.top < top + edge) {
     pop.style.bottom = "auto";
     pop.style.top = "calc(100% + 8px)";
   }
@@ -1698,17 +1709,21 @@ function tokenCause(cause, card) {
 function vpSources(events) {
   const bySource = new Map();
   for (const e of events) {
-    const key = e.source || e.label;
+    const source = e.source || e.label;
+    // A city from a card shares the card's row; other cities have the same name, so each gets its own.
+    const key = e.hex && !chartCards.has(source.toLowerCase()) ? `${source}#${e.hex}` : source;
     const row = bySource.get(key)
-      || { source: key, vp: 0, tr: 0, tokens: 0, tokenType: "", funded: false, causes: new Map() };
+      || { source, vp: 0, tr: 0, greeneries: 0, tokens: 0, tokenType: "", funded: false, causes: new Map() };
     row.vp += e.delta;
     if (e.kind === "tr") row.tr += e.delta;
+    if (e.kind === "city") row.greeneries += e.delta;
     if (e.kind === "award") row.funded = true;
     if (e.tokens) {
       row.tokens += e.tokens;
       row.tokenType = e.tokenType || row.tokenType;
-      const cause = tokenCause(e.cause, key);
-      row.causes.set(cause, (row.causes.get(cause) || 0) + e.tokens);
+      const cause = tokenCause(e.cause, source);
+      const had = row.causes.get(cause) || { n: 0, vp: 0 };
+      row.causes.set(cause, { n: had.n + e.tokens, vp: had.vp + e.delta });
     }
     bySource.set(key, row);
   }
@@ -1718,9 +1733,14 @@ function vpSources(events) {
     .map((r) => {
       const notes = [];
       if (r.tr) notes.push(r.tr === r.vp ? "TR" : `${signed(r.tr)} TR`);
-      const moves = [...r.causes].filter(([, n]) => n !== 0);
-      for (const [cause, n] of moves) {
-        notes.push(`${signed(n)} ${escapeHtml(tokenWord(r.tokenType, n))}${cause ? ` (${cardRef(cause)})` : ""}`);
+      if (r.greeneries) {
+        notes.push(`${r.greeneries} adjacent ${Math.abs(r.greeneries) === 1 ? "greenery" : "greeneries"}`);
+      }
+      const moves = [...r.causes].filter(([, c]) => c.n !== 0);
+      for (const [cause, { n, vp: earned }] of moves) {
+        // With several sources, say which of them brought the VP (two animals a point, say).
+        const points = earned && moves.length > 1 ? ` <strong>${signed(earned)} VP</strong>` : "";
+        notes.push(`${signed(n)} ${escapeHtml(tokenWord(r.tokenType, n))}${cause ? ` (${cardRef(cause)})` : ""}${points}`);
       }
       const vp = r.vp || r.funded ? (r.vp ? ` <strong>${signed(r.vp)}</strong>` : "") : " <strong>0</strong>";
       return `<li>${cardRef(r.source)}${vp}${notes.length ? ` · ${notes.join(", ")}` : ""}</li>`;
