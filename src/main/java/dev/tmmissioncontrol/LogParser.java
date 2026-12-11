@@ -78,6 +78,9 @@ public final class LogParser {
     private static final Pattern TO_HAND = Pattern.compile("^ to player (\\d+) bank in AvailableActions");
     /** Game action types whose event dumps list cards leaving the hand by number. */
     private static final int SELL_CARDS = 12;
+    /** Ending a turn: TurnEndType says whether that was passing for the generation. */
+    private static final int END_TURN = 1;
+    private static final int PASS = 0;
     private static final int DISCARD_FROM_HAND = 26;
     /** Robotic Workforce's "copy a production box": ChosenCards is the card copied. */
     private static final int COPY_PRODUCTION = 21;
@@ -138,8 +141,8 @@ public final class LogParser {
         this.state = state;
     }
 
-    boolean yourTurn() {
-        return state.yourTurn();
+    GameState state() {
+        return state;
     }
 
     public void replay(Path logFile) throws Exception {
@@ -1608,6 +1611,12 @@ public final class LogParser {
     /** A colony build (ActionType 43) or trade (45): record it, log it and show it in the banner. */
     private void finishEvent(ActionEvent e) {
         noteTargetedLosses(e);
+        if (e.actionType == END_TURN) {
+            if (e.turnEndType == PASS && "Actions".equals(state.phase) && seenEvents.add(e.time + "|pass|" + e.playerId)) {
+                state.addPass(e.playerId);
+            }
+            return;
+        }
         if (e.actionType == SELL_CARDS || e.actionType == DISCARD_FROM_HAND) {
             List<Integer> gone = e.actionType == SELL_CARDS ? e.cards : e.chosenCards;
             state.player(e.playerId).hand.removeIf(c -> gone.contains(c.number));
@@ -1702,6 +1711,7 @@ public final class LogParser {
 
         final int playerId;
         int actionType = -1;
+        int turnEndType = -1;
         String actionId = "";
         String time = "";
         int chosen = -1;
@@ -1757,6 +1767,7 @@ public final class LogParser {
             if (depth == 1) {
                 switch (key) {
                     case "ActionType" -> actionType = intOr(value, -1);
+                    case "TurnEndType" -> turnEndType = intOr(value, -1);
                     case "GameActionID" -> actionId = value;
                     case "Time" -> {
                         time = value;

@@ -105,7 +105,7 @@ public final class MissionControlServer {
         http.createContext("/api/state", this::state);
         http.createContext("/api/shutdown", this::shutdown);
         http.createContext("/api/firewall/fix", this::fixFirewall);
-        http.createContext("/api/speak-turns", this::speakTurns);
+        http.createContext("/api/speech", this::speech);
         http.createContext("/api/games", this::games);
         http.createContext("/api/bug-report", this::bugReport);
         http.createContext("/api/diagnostics", this::diagnostics);
@@ -405,8 +405,8 @@ public final class MissionControlServer {
         }
     }
 
-    /** The page's Speak turns button. Local only: the voice comes out of this PC's speakers. */
-    private void speakTurns(HttpExchange exchange) throws IOException {
+    /** The page's Speak turns and Speak moves buttons. Local only: the voice comes out of this PC's speakers. */
+    private void speech(HttpExchange exchange) throws IOException {
         InetAddress remote = exchange.getRemoteAddress() == null ? null : exchange.getRemoteAddress().getAddress();
         if (remote == null || !remote.isLoopbackAddress()) {
             exchange.sendResponseHeaders(403, -1);
@@ -416,10 +416,21 @@ public final class MissionControlServer {
             exchange.sendResponseHeaders(405, -1);
             return;
         }
-        boolean on = "on=true".equals(exchange.getRequestURI().getQuery());
-        TurnVoice.setOn(on);
-        if (on) {
-            TurnVoice.speak(); // so you hear what you've switched on
+        // "speakTurns=true": which switch, and what to set it to.
+        String[] query = String.valueOf(exchange.getRequestURI().getQuery()).split("=");
+        boolean known = query.length == 2 && (Speech.TURNS.equals(query[0]) || Speech.MOVES.equals(query[0]));
+        if (!known) {
+            exchange.sendResponseHeaders(400, -1);
+            return;
+        }
+        boolean on = "true".equals(query[1]);
+        Speech.setOn(query[0], on);
+        if (on) { // so you hear what you've switched on
+            if (Speech.TURNS.equals(query[0])) {
+                Speech.yourTurn();
+            } else {
+                Speech.move(new Speech.Move("opponent", "card", "Comet"));
+            }
         }
         exchange.sendResponseHeaders(204, -1);
         exchange.close();

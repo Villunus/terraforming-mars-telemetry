@@ -85,6 +85,7 @@ public final class App {
         System.out.println("Phone: same Wi-Fi as usual. Open " + state.url
                 + " — if Chrome warns about the certificate, tap Advanced and proceed once.");
 
+        SpeechBundle.start();
         GithubMsiUpdater.start();
         MissionControlTray.install(uri);
 

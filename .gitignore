@@ -10,3 +10,4 @@ bin/
 .vscode/
 cards.src.js
 *.log
+/speech/

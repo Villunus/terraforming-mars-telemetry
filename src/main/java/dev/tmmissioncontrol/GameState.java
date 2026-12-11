@@ -41,6 +41,8 @@ public final class GameState {
     public final List<Map<String, Object>> scoreHistory = new ArrayList<>();
     public final List<ScoreEvent> scoreEvents = new ArrayList<>();
     public final List<LogEntry> playLog = new ArrayList<>();
+    /** Every move in the order it was made, passes included. */
+    private final List<Announcement> announcements = new ArrayList<>();
     public final Set<String> listedMilestones = new LinkedHashSet<>();
     /** Colony tiles in play, in the order setup lists them. */
     public final Map<String, ColonyTile> colonyTiles = new LinkedHashMap<>();
@@ -97,6 +99,7 @@ public final class GameState {
             scoreHistory.clear();
             scoreEvents.clear();
             playLog.clear();
+            announcements.clear();
             listedMilestones.clear();
             colonyTiles.clear();
             createdElapsed = -1;
@@ -128,7 +131,9 @@ public final class GameState {
             out.put("globals", globals);
             out.put("live", live);
             out.put("activePlay", activePlay);
-            out.put("speakTurns", TurnVoice.isOn());
+            out.put("speakTurns", Speech.isOn(Speech.TURNS));
+            out.put("speakMoves", Speech.isOn(Speech.MOVES));
+            out.put("speechBundle", SpeechBundle.status());
             out.put("log", new ArrayList<>(playLog));
             out.put("startedAt", startedAtMs > 0 ? java.time.Instant.ofEpochMilli(startedAtMs).toString() : null);
             List<PlayerState> seated = seatedPlayers();
@@ -157,6 +162,31 @@ public final class GameState {
             PlayerState seat = players.get(allowedPlayer);
             return "Actions".equals(phase) && seat != null && seat.human && seatedPlayers().size() > 1;
         }
+    }
+
+    /** Opponents' moves to say out loud, from the given announcement onward. */
+    List<Speech.Move> opponentMoves(int from) {
+        synchronized (lock) {
+            boolean onlyOpponent = seatedPlayers().size() <= 2;
+            return announcements.stream().skip(from)
+                    .filter(a -> !player(a.playerId()).human)
+                    .map(a -> new Speech.Move(onlyOpponent ? "opponent" : player(a.playerId()).color, a.kind(), a.name()))
+                    .toList();
+        }
+    }
+
+    int announcementCount() {
+        synchronized (lock) {
+            return announcements.size();
+        }
+    }
+
+    /** Passing has no place in the game log, but is announced. */
+    void addPass(int playerId) {
+        announcements.add(new Announcement(playerId, "pass", ""));
+    }
+
+    private record Announcement(int playerId, String kind, String name) {
     }
 
     public List<PlayerState> seatedPlayers() {
@@ -232,6 +262,7 @@ public final class GameState {
         }
         LogEntry entry = new LogEntry(generation, playerId, kind, name.trim(), color);
         playLog.add(entry);
+        announcements.add(new Announcement(playerId, kind, entry.name));
         return entry;
     }
 
