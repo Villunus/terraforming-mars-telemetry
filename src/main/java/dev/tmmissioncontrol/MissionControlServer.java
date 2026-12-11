@@ -106,6 +106,7 @@ public final class MissionControlServer {
         http.createContext("/api/shutdown", this::shutdown);
         http.createContext("/api/firewall/fix", this::fixFirewall);
         http.createContext("/api/speech", this::speech);
+        http.createContext("/api/update", this::update);
         http.createContext("/api/games", this::games);
         http.createContext("/api/bug-report", this::bugReport);
         http.createContext("/api/diagnostics", this::diagnostics);
@@ -398,6 +399,43 @@ public final class MissionControlServer {
         boolean open = FirewallSetup.fix();
         state.firewallOpen = open;
         byte[] body = ("{\"open\":" + open + "}").getBytes(StandardCharsets.UTF_8);
+        exchange.getResponseHeaders().add("Content-Type", "application/json; charset=utf-8");
+        exchange.sendResponseHeaders(200, body.length);
+        try (OutputStream out = exchange.getResponseBody()) {
+            out.write(body);
+        }
+    }
+
+    /**
+     * The page's update button: checks for a newer version, or with "?install" downloads and runs its installer.
+     * Local only, and only from this app's own page: it installs on this PC.
+     */
+    private void update(HttpExchange exchange) throws IOException {
+        InetAddress remote = exchange.getRemoteAddress() == null ? null : exchange.getRemoteAddress().getAddress();
+        String origin = exchange.getRequestHeaders().getFirst("Origin");
+        String host = exchange.getRequestHeaders().getFirst("Host");
+        if (remote == null || !remote.isLoopbackAddress()
+                || (origin != null && !origin.equals("http://" + host) && !origin.equals("https://" + host))) {
+            exchange.sendResponseHeaders(403, -1);
+            return;
+        }
+        if (!"POST".equals(exchange.getRequestMethod())) {
+            exchange.sendResponseHeaders(405, -1);
+            return;
+        }
+        java.util.Map<String, Object> result = new java.util.LinkedHashMap<>();
+        try {
+            if ("install".equals(exchange.getRequestURI().getQuery())) {
+                result.put("installing", GithubMsiUpdater.installNow());
+            } else {
+                result.put("available", GithubMsiUpdater.checkNow());
+            }
+        } catch (Exception e) {
+            System.err.println("Update check failed: " + e.getMessage());
+            exchange.sendResponseHeaders(502, -1);
+            return;
+        }
+        byte[] body = gson.toJson(result).getBytes(StandardCharsets.UTF_8);
         exchange.getResponseHeaders().add("Content-Type", "application/json; charset=utf-8");
         exchange.sendResponseHeaders(200, body.length);
         try (OutputStream out = exchange.getResponseBody()) {

@@ -1035,7 +1035,7 @@ function render(data) {
       metaParam("ocean", "Oceans", `${g.oceans ?? 0}/9`)] : []).join(" · ")
     : "No game yet");
   const update = $("update");
-  if (data.updateAvailable) {
+  if (data.updateAvailable && !onThisPc()) { // on the PC, the Update button says so
     update.hidden = false;
     update.textContent = "Update " + data.updateAvailable + " available";
   } else {
@@ -1084,6 +1084,56 @@ function renderPhoneAccess(data) {
   $("qr-link").classList.toggle("blocked", blocked);
   $("phone-blocked").hidden = !blocked;
   $("phone-fix").hidden = !onThisPc();
+}
+
+/** The newer version the app knows of, or "" when it has the latest. */
+let updateVersion = "";
+let updateBusy = false;
+
+/** One button: it checks for a newer version, and once there is one, installs it. Only on the PC it runs on. */
+function renderUpdateButton() {
+  const btn = $("update-btn");
+  btn.hidden = !onThisPc();
+  btn.classList.toggle("ready", !!updateVersion);
+  if (updateBusy) return; // it's showing how the last click went
+  btn.disabled = false;
+  btn.textContent = updateVersion ? `Update to ${updateVersion}` : "Check for updates";
+  btn.title = updateVersion
+    ? "Download and install it. Windows will ask for permission, and the app restarts."
+    : "See if there's a newer version";
+}
+
+function bindUpdateUi() {
+  const btn = $("update-btn");
+  btn.addEventListener("click", async () => {
+    if (updateBusy) return;
+    updateBusy = true;
+    const installing = !!updateVersion;
+    btn.disabled = true;
+    btn.textContent = installing ? "Starting the update…" : "Checking…";
+    let said = "Couldn't reach GitHub";
+    try {
+      const res = await fetch(installing ? "/api/update?install" : "/api/update", { method: "POST" });
+      if (res.ok) {
+        const result = await res.json();
+        if (result.installing) {
+          said = "Updating…";
+        } else {
+          updateVersion = result.available || "";
+          said = updateVersion ? "" : "Up to date";
+        }
+      }
+    } catch {
+      // the app isn't running, or GitHub is out of reach: said so already
+    }
+    if (said) {
+      btn.textContent = said;
+      await new Promise((done) => setTimeout(done, said === "Updating…" ? 15000 : 3000));
+    }
+    updateBusy = false;
+    renderUpdateButton();
+  });
+  renderUpdateButton();
 }
 
 function bindPhoneAccessUi() {
@@ -2494,6 +2544,8 @@ async function tick() {
     lastStateText = text;
     const data = JSON.parse(text);
     // Set here, not in render: a saved past game shouldn't change it.
+    updateVersion = data.updateAvailable || "";
+    renderUpdateButton();
     $("app-version").hidden = !data.version;
     $("app-version").textContent = data.version ? "v" + data.version : "";
     for (const [id, key] of Object.entries(SPEAK_BUTTONS)) $(id).setAttribute("aria-pressed", String(!!data[key]));
@@ -2513,6 +2565,7 @@ bindBannerUi();
 bindCorpUi();
 bindTipUi();
 bindPhoneAccessUi();
+bindUpdateUi();
 bindBugReportUi();
 bindGamesUi();
 bindWakeUi();

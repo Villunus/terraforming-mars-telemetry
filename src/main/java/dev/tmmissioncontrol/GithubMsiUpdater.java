@@ -29,6 +29,7 @@ import java.util.Properties;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 
 /**
@@ -47,6 +48,8 @@ public final class GithubMsiUpdater {
 
     private static final AtomicReference<String> AVAILABLE = new AtomicReference<>();
     private static volatile boolean started;
+    /** An installer is being downloaded; a second click mustn't start another. */
+    private static final AtomicBoolean INSTALLING = new AtomicBoolean();
 
     private GithubMsiUpdater() {
     }
@@ -80,6 +83,24 @@ public final class GithubMsiUpdater {
             lastMinute[0] = minute;
             rememberIfNewer();
         }, 60, 60, TimeUnit.SECONDS);
+    }
+
+    /** The page's Check for updates button: the newer version, or null when this is the latest. */
+    static String checkNow() throws Exception {
+        Release release = lookUp();
+        AVAILABLE.set(release == null ? null : release.latestVersion);
+        return availableVersion();
+    }
+
+    /** The page's Update button: download and run the installer. Returns false when there's nothing newer. */
+    static boolean installNow() throws Exception {
+        Release release = lookUp();
+        if (release == null) {
+            AVAILABLE.set(null);
+            return false;
+        }
+        SwingUtilities.invokeLater(() -> downloadAndInstall(release.msiUrl, release.msiName));
+        return true;
     }
 
     private static void checkOnStartup() {
@@ -149,6 +170,9 @@ public final class GithubMsiUpdater {
     }
 
     private static void downloadAndInstall(String msiUrl, String msiName) {
+        if (!INSTALLING.compareAndSet(false, true)) {
+            return;
+        }
         JDialog dialog = new JDialog((java.awt.Frame) null, "Downloading Update", Dialog.ModalityType.APPLICATION_MODAL);
         dialog.setDefaultCloseOperation(JDialog.DO_NOTHING_ON_CLOSE);
         JLabel label = new JLabel("Downloading " + (msiName != null ? msiName : "installer") + "...");
@@ -159,12 +183,14 @@ public final class GithubMsiUpdater {
         dialog.getContentPane().add(bar, BorderLayout.CENTER);
         dialog.setSize(460, 120);
         dialog.setLocationRelativeTo(null);
+        dialog.setAlwaysOnTop(true); // started from the page, it would open behind the browser
 
         Thread worker = new Thread(() -> {
             Path downloaded;
             try {
                 downloaded = downloadMsi(msiUrl, msiName, bar, label);
             } catch (Exception ex) {
+                INSTALLING.set(false);
                 SwingUtilities.invokeLater(() -> {
                     dialog.dispose();
                     JOptionPane.showMessageDialog(null,
@@ -176,6 +202,7 @@ public final class GithubMsiUpdater {
             }
             SwingUtilities.invokeLater(() -> dialog.dispose());
             if (downloaded == null || !Files.isRegularFile(downloaded)) {
+                INSTALLING.set(false);
                 SwingUtilities.invokeLater(() -> JOptionPane.showMessageDialog(null,
                         "Download did not produce a valid MSI file.",
                         "Download Failed",
@@ -186,6 +213,7 @@ public final class GithubMsiUpdater {
                 launchInstaller(downloaded);
                 App.exit(0);
             } catch (Exception ex) {
+                INSTALLING.set(false);
                 SwingUtilities.invokeLater(() -> JOptionPane.showMessageDialog(null,
                         "Downloaded installer, but couldn't start the updater:\n" + safeMessage(ex) + "\n\n"
                                 + "MSI:\n" + downloaded.toAbsolutePath(),
