@@ -105,6 +105,7 @@ public final class MissionControlServer {
         http.createContext("/api/state", this::state);
         http.createContext("/api/shutdown", this::shutdown);
         http.createContext("/api/firewall/fix", this::fixFirewall);
+        http.createContext("/api/speak-turns", this::speakTurns);
         http.createContext("/api/games", this::games);
         http.createContext("/api/bug-report", this::bugReport);
         http.createContext("/api/diagnostics", this::diagnostics);
@@ -402,6 +403,26 @@ public final class MissionControlServer {
         try (OutputStream out = exchange.getResponseBody()) {
             out.write(body);
         }
+    }
+
+    /** The page's Speak turns button. Local only: the voice comes out of this PC's speakers. */
+    private void speakTurns(HttpExchange exchange) throws IOException {
+        InetAddress remote = exchange.getRemoteAddress() == null ? null : exchange.getRemoteAddress().getAddress();
+        if (remote == null || !remote.isLoopbackAddress()) {
+            exchange.sendResponseHeaders(403, -1);
+            return;
+        }
+        if (!"POST".equals(exchange.getRequestMethod())) {
+            exchange.sendResponseHeaders(405, -1);
+            return;
+        }
+        boolean on = "on=true".equals(exchange.getRequestURI().getQuery());
+        TurnVoice.setOn(on);
+        if (on) {
+            TurnVoice.speak(); // so you hear what you've switched on
+        }
+        exchange.sendResponseHeaders(204, -1);
+        exchange.close();
     }
 
     /** The Report a bug link: a redirect, so the tray and the page share one prefilled GitHub URL. */

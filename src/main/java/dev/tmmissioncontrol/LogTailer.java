@@ -9,6 +9,7 @@ import java.nio.file.Path;
 public final class LogTailer implements Runnable {
     private final Path logFile;
     private final LogParser parser;
+    private final TurnVoice voice = new TurnVoice();
     private volatile boolean running = true;
 
     public LogTailer(Path logFile, LogParser parser) {
@@ -31,6 +32,7 @@ public final class LogTailer implements Runnable {
         } catch (Exception e) {
             System.err.println("Initial parse failed: " + e.getMessage());
         }
+        voice.skipCurrent(parser.yourTurn());
         while (running) {
             try {
                 if (!Files.exists(logFile)) {
@@ -41,6 +43,7 @@ public final class LogTailer implements Runnable {
                 if (size < position) {
                     parser.replay(logFile);
                     position = Files.size(logFile);
+                    voice.skipCurrent(parser.yourTurn());
                 }
                 if (size > position) {
                     try (var in = Files.newInputStream(logFile);
@@ -52,6 +55,9 @@ public final class LogTailer implements Runnable {
                         }
                     }
                     position = Files.size(logFile);
+                }
+                if (voice.update(parser.yourTurn(), System.currentTimeMillis()) && TurnVoice.isOn()) {
+                    TurnVoice.speak();
                 }
                 Thread.sleep(250);
             } catch (InterruptedException e) {

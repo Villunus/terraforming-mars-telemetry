@@ -2146,6 +2146,21 @@ function setKeepAwake(on) {
   syncWakeLock();
 }
 
+/** Only on the gaming PC: the voice plays there, and the server refuses the switch from anywhere else. */
+function bindSpeakUi() {
+  const btn = $("speak-btn");
+  btn.hidden = !["127.0.0.1", "localhost"].includes(location.hostname);
+  btn.addEventListener("click", async () => {
+    const on = btn.getAttribute("aria-pressed") !== "true";
+    try {
+      const res = await fetch(`/api/speak-turns?on=${on}`, { method: "POST" });
+      if (res.ok) btn.setAttribute("aria-pressed", String(on));
+    } catch {
+      // app not running; the status light already says so
+    }
+  });
+}
+
 function bindWakeUi() {
   if (!("wakeLock" in navigator)) return; // plain-http pages and older browsers: leave the button hidden
   const btn = $("awake-btn");
@@ -2219,6 +2234,8 @@ const TOUR_STEPS = [
     text: "Each game is saved at the end of every generation. Open one to see its boards, log and final score again." },
   { sel: "#awake-btn", title: "Keep screen on",
     text: "Stops a phone or tablet dimming or locking while the dashboard is open." },
+  { sel: "#speak-btn", title: "Speak turns",
+    text: "Says \"Your turn\" on this PC when the turn comes round to you. Tap to switch it off or on." },
   { sel: ".qr-col", title: "Follow on your phone",
     text: "Scan this with a phone or tablet on the same Wi-Fi to open the dashboard there." },
 ];
@@ -2466,6 +2483,7 @@ async function tick() {
     }
     lastStateText = text;
     const data = JSON.parse(text);
+    $("speak-btn").setAttribute("aria-pressed", String(!!data.speakTurns));
     lastLive = !!data.live;
     liveGameId = data.gameId || "";
     render(data);
@@ -2484,6 +2502,7 @@ bindPhoneAccessUi();
 bindBugReportUi();
 bindGamesUi();
 bindWakeUi();
+bindSpeakUi();
 bindTourUi();
 bindSlides();
 fitWordmark();

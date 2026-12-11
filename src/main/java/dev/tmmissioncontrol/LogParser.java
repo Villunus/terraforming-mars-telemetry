@@ -20,6 +20,8 @@ public final class LogParser {
             "\\[PlayerAction] Player (\\d+) Play for player (\\d+)");
     private static final Pattern TRAY = Pattern.compile("Setting tray to player (\\d+)");
     private static final Pattern CURRENT_PLAYER = Pattern.compile("CurrentPlayerLocalId: (\\d+)");
+    /** The seat the game is letting act; -1 back at the menus. */
+    private static final Pattern ALLOWED_PLAYER = Pattern.compile("UserAllowedToPlayLocalID: (-?\\d+)");
     private static final Pattern PLACE_TILE = Pattern.compile(
             "PlaceTile => Type: \\(([^)]+)\\).*Place tile (\\S+) on id (-?\\d+)");
     private static final Pattern RESOURCE = Pattern.compile(
@@ -134,6 +136,10 @@ public final class LogParser {
     public LogParser(CardDatabase cards, GameState state) {
         this.cards = cards;
         this.state = state;
+    }
+
+    boolean yourTurn() {
+        return state.yourTurn();
     }
 
     public void replay(Path logFile) throws Exception {
@@ -257,6 +263,10 @@ public final class LogParser {
             m = TRAY.matcher(line);
             if (m.find() && state.generation <= 1 && !"Actions".equals(state.phase)) {
                 setCurrentPlayer(Integer.parseInt(m.group(1)));
+            }
+            m = ALLOWED_PLAYER.matcher(line);
+            if (m.find()) {
+                state.allowedPlayer = Integer.parseInt(m.group(1));
             }
             m = CURRENT_PLAYER.matcher(line);
             if (m.find()) {

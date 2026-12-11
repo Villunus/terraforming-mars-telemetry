@@ -33,6 +33,8 @@ public final class GameState {
      */
     public boolean corpsRevealed = true;
     public int humanId = 1;
+    /** The seat the game is letting act right now; 0 or -1 when none. */
+    public int allowedPlayer;
     public final List<Integer> playerOrder = new ArrayList<>();
     public final Map<Integer, PlayerState> players = new LinkedHashMap<>();
     public final Map<Integer, PlacedTile> tiles = new LinkedHashMap<>();
@@ -88,6 +90,7 @@ public final class GameState {
             venusScale = 0;
             corpsRevealed = false;
             humanId = 1;
+            allowedPlayer = 0;
             playerOrder.clear();
             players.clear();
             tiles.clear();
@@ -125,6 +128,7 @@ public final class GameState {
             out.put("globals", globals);
             out.put("live", live);
             out.put("activePlay", activePlay);
+            out.put("speakTurns", TurnVoice.isOn());
             out.put("log", new ArrayList<>(playLog));
             out.put("startedAt", startedAtMs > 0 ? java.time.Instant.ofEpochMilli(startedAtMs).toString() : null);
             List<PlayerState> seated = seatedPlayers();
@@ -144,6 +148,14 @@ public final class GameState {
             out.put("fundedAwards", ScoreCalculator.fundedAwards(this, table));
             out.put("updateAvailable", GithubMsiUpdater.availableVersion());
             return out;
+        }
+    }
+
+    /** Whether the game is waiting on you to take a turn. Never in solo, where every turn is yours. */
+    public boolean yourTurn() {
+        synchronized (lock) {
+            PlayerState seat = players.get(allowedPlayer);
+            return "Actions".equals(phase) && seat != null && seat.human && seatedPlayers().size() > 1;
         }
     }
 
