@@ -2201,20 +2201,57 @@ function setKeepAwake(on) {
 }
 
 /** Only on the gaming PC: the voice plays there, and the server refuses the switch from anywhere else. */
-const SPEAK_BUTTONS = { "speak-btn": "speakTurns", "speak-moves-btn": "speakMoves" };
+const speakBoxes = () => [...document.querySelectorAll("#announce-menu [data-speak]")];
+
+/** The Announcements menu, from the state's switches. With sound off the other boxes keep their ticks but go grey. */
+function renderAnnounce(data) {
+  for (const box of speakBoxes()) box.checked = !!data[box.dataset.speak];
+  $("announce-voices").textContent = data.speechBundle || "";
+  syncAnnounce();
+}
+
+function syncAnnounce() {
+  const boxes = speakBoxes();
+  const sound = boxes.find((b) => b.dataset.speak === "speakAll").checked;
+  for (const box of boxes) box.disabled = !sound && box.dataset.speak !== "speakAll";
+  const any = sound && boxes.some((b) => b.checked && b.dataset.speak !== "speakAll");
+  $("announce-btn").textContent = any ? "Announcements ▾" : "Announcements off ▾";
+  $("announce-btn").setAttribute("aria-pressed", String(any));
+}
+
+function showAnnounce(open) {
+  const menu = $("announce-menu");
+  menu.hidden = !open;
+  $("announce-btn").setAttribute("aria-expanded", String(open));
+  if (!open) return;
+  menu.style.left = "0px"; // then back on screen if it would run off the right
+  const over = menu.getBoundingClientRect().right - (document.documentElement.clientWidth - 8);
+  if (over > 0) menu.style.left = `${-over}px`;
+}
 
 function bindSpeakUi() {
-  for (const [id, key] of Object.entries(SPEAK_BUTTONS)) {
-    const btn = $(id);
-    btn.hidden = !["127.0.0.1", "localhost"].includes(location.hostname);
-    btn.addEventListener("click", async () => {
-      const on = btn.getAttribute("aria-pressed") !== "true";
+  const root = $("announce");
+  root.hidden = !["127.0.0.1", "localhost"].includes(location.hostname);
+  $("announce-btn").addEventListener("click", () => showAnnounce($("announce-menu").hidden));
+  document.addEventListener("click", (e) => {
+    if (!root.contains(e.target)) showAnnounce(false);
+  });
+  root.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape" || $("announce-menu").hidden) return;
+    showAnnounce(false);
+    $("announce-btn").focus();
+  });
+  for (const box of speakBoxes()) {
+    box.addEventListener("change", async () => {
+      syncAnnounce();
       try {
-        const res = await fetch(`/api/speech?${key}=${on}`, { method: "POST" });
-        if (res.ok) btn.setAttribute("aria-pressed", String(on));
+        const res = await fetch(`/api/speech?${box.dataset.speak}=${box.checked}`, { method: "POST" });
+        if (res.ok) return;
       } catch {
         // app not running; the status light already says so
       }
+      box.checked = !box.checked; // it didn't take
+      syncAnnounce();
     });
   }
 }
@@ -2292,10 +2329,8 @@ const TOUR_STEPS = [
     text: "Each game is saved at the end of every generation. Open one to see its boards, log and final score again." },
   { sel: "#awake-btn", title: "Keep screen on",
     text: "Stops a phone or tablet dimming or locking while the dashboard is open." },
-  { sel: "#speak-btn", title: "Speak turns",
-    text: "Says \"Your turn\" on this PC when the turn comes round to you. Tap to switch it off or on." },
-  { sel: "#speak-moves-btn", title: "Speak moves",
-    text: "Says each move an opponent makes: cards, standard projects, conversions, actions, milestones, awards and passing. With more than one opponent, it names their color." },
+  { sel: "#announce-btn", title: "Announcements",
+    text: "Choose what's said out loud on this PC: when it's your turn, your moves, your opponents' moves, and when Mars is terraformed. Untick Sound on to silence everything." },
   { sel: ".qr-col", title: "Follow on your phone",
     text: "Scan this with a phone or tablet on the same Wi-Fi to open the dashboard there." },
 ];
@@ -2548,8 +2583,7 @@ async function tick() {
     renderUpdateButton();
     $("app-version").hidden = !data.version;
     $("app-version").textContent = data.version ? "v" + data.version : "";
-    for (const [id, key] of Object.entries(SPEAK_BUTTONS)) $(id).setAttribute("aria-pressed", String(!!data[key]));
-    $("speak-moves-btn").title = "Say each move an opponent makes, on this PC" + (data.speechBundle ? ". " + data.speechBundle : "");
+    renderAnnounce(data);
     lastLive = !!data.live;
     liveGameId = data.gameId || "";
     render(data);

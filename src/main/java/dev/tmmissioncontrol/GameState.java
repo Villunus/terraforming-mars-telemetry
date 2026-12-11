@@ -131,8 +131,9 @@ public final class GameState {
             out.put("globals", globals);
             out.put("live", live);
             out.put("activePlay", activePlay);
-            out.put("speakTurns", Speech.isOn(Speech.TURNS));
-            out.put("speakMoves", Speech.isOn(Speech.MOVES));
+            for (String name : Speech.SWITCH_NAMES) {
+                out.put(name, Speech.isOn(name));
+            }
             out.put("speechBundle", SpeechBundle.status());
             out.put("log", new ArrayList<>(playLog));
             out.put("startedAt", startedAtMs > 0 ? java.time.Instant.ofEpochMilli(startedAtMs).toString() : null);
@@ -171,13 +172,16 @@ public final class GameState {
         }
     }
 
-    /** Opponents' moves to say out loud, from the given announcement onward. */
-    List<Speech.Move> opponentMoves(int from) {
+    /** Moves to say out loud, yours and opponents', from the given announcement onward. */
+    List<Speech.Move> movesToSay(int from) {
         synchronized (lock) {
             boolean onlyOpponent = seatedPlayers().size() <= 2;
             return announcements.stream().skip(from)
-                    .filter(a -> !player(a.playerId()).human)
-                    .map(a -> new Speech.Move(onlyOpponent ? "opponent" : player(a.playerId()).color, a.kind(), a.name()))
+                    .map(a -> {
+                        PlayerState player = player(a.playerId());
+                        String who = player.human ? Speech.YOU : onlyOpponent ? "opponent" : player.color;
+                        return new Speech.Move(who, a.kind(), a.name());
+                    })
                     .toList();
         }
     }

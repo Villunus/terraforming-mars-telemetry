@@ -39,18 +39,20 @@ public final class LogTailer implements Runnable {
             heard = 0; // a new game began
         }
         if (count > heard) {
-            if (Speech.isOn(Speech.MOVES)) {
-                state.opponentMoves(heard).forEach(Speech::move);
+            for (Speech.Move move : state.movesToSay(heard)) {
+                if (Speech.wants(Speech.YOU.equals(move.who()) ? Speech.YOURS : Speech.MOVES)) {
+                    Speech.move(move);
+                }
             }
             heard = count;
         }
-        // After the move that did it, before whose turn is next. Either switch being on is enough.
+        // After the move that did it, before whose turn is next.
         boolean now = state.terraformed();
-        if (now && !terraformed && (Speech.isOn(Speech.MOVES) || Speech.isOn(Speech.TURNS))) {
+        if (now && !terraformed && Speech.wants(Speech.TERRAFORMED)) {
             Speech.terraformed();
         }
         terraformed = now;
-        if (voice.update(state.yourTurn(), System.currentTimeMillis()) && Speech.isOn(Speech.TURNS)) {
+        if (voice.update(state.yourTurn(), System.currentTimeMillis()) && Speech.wants(Speech.TURNS)) {
             Speech.yourTurn();
         }
     }

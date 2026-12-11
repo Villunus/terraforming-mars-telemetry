@@ -443,7 +443,7 @@ public final class MissionControlServer {
         }
     }
 
-    /** The page's Speak turns and Speak moves buttons. Local only: the voice comes out of this PC's speakers. */
+    /** The page's Announcements menu. Local only: the voice comes out of this PC's speakers. */
     private void speech(HttpExchange exchange) throws IOException {
         InetAddress remote = exchange.getRemoteAddress() == null ? null : exchange.getRemoteAddress().getAddress();
         if (remote == null || !remote.isLoopbackAddress()) {
@@ -456,18 +456,19 @@ public final class MissionControlServer {
         }
         // "speakTurns=true": which switch, and what to set it to.
         String[] query = String.valueOf(exchange.getRequestURI().getQuery()).split("=");
-        boolean known = query.length == 2 && (Speech.TURNS.equals(query[0]) || Speech.MOVES.equals(query[0]));
+        boolean known = query.length == 2 && Speech.SWITCH_NAMES.contains(query[0]);
         if (!known) {
             exchange.sendResponseHeaders(400, -1);
             return;
         }
         boolean on = "true".equals(query[1]);
         Speech.setOn(query[0], on);
-        if (on) { // so you hear what you've switched on
-            if (Speech.TURNS.equals(query[0])) {
-                Speech.yourTurn();
-            } else {
-                Speech.move(new Speech.Move("opponent", "card", "Comet"));
+        if (on && Speech.isOn(Speech.ALL)) { // so you hear what you've switched on
+            switch (query[0]) {
+                case Speech.YOURS -> Speech.move(new Speech.Move(Speech.YOU, "card", "Comet"));
+                case Speech.MOVES -> Speech.move(new Speech.Move("opponent", "card", "Comet"));
+                case Speech.TERRAFORMED -> Speech.terraformed();
+                default -> Speech.yourTurn();
             }
         }
         exchange.sendResponseHeaders(204, -1);

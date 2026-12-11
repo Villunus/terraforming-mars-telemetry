@@ -3114,7 +3114,7 @@
     "name": "Ironworks",
     "number": "101",
     "type": "proj",
-    "color": "green",
+    "color": "blue",
     "cost": 11,
     "tags": [
       "building"
@@ -3122,7 +3122,7 @@
     "vp": null,
     "resources": {},
     "production": {},
-    "extra": "4 energy -> steel O2\n(Action Spend 4 energy to gain 1 steel and increase oxygen 1 step.)",
+    "extra": "4 energy -> steel O2\n(Action: Spend 4 energy to gain 1 steel and increase oxygen 1 step.)",
     "place": [],
     "req": {}
   },
@@ -5141,7 +5141,7 @@
     "name": "Underground Detonations",
     "number": "202",
     "type": "proj",
-    "color": "green",
+    "color": "blue",
     "cost": 6,
     "tags": [
       "building"
@@ -5149,7 +5149,7 @@
     "vp": null,
     "resources": {},
     "production": {},
-    "extra": "10 mc -> 2 heat Production",
+    "extra": "10 mc -> 2 heat Production\n(Action: Spend 10 mc to increase heat production 2 steps.)",
     "place": [],
     "req": {}
   },

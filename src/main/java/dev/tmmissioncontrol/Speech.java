@@ -27,11 +27,20 @@ import javax.sound.sampled.LineEvent;
  * "Mars is terraformed" also ship in the app.
  */
 final class Speech {
-    /** The switches on the page, which are also their names in the saved preferences. */
+    /** The switches in the page's Announcements menu, which are also their names in the saved preferences. */
+    static final String ALL = "speakAll"; // off silences everything, whatever the others say
     static final String TURNS = "speakTurns";
-    static final String MOVES = "speakMoves";
+    static final String YOURS = "speakYours";
+    static final String MOVES = "speakMoves"; // opponents'
+    static final String TERRAFORMED = "speakTerraformed";
+    static final List<String> SWITCH_NAMES = List.of(ALL, TURNS, YOURS, MOVES, TERRAFORMED);
+
+    /** Who made a move, when it was you. */
+    static final String YOU = "you";
 
     private static final AudioFormat FORMAT = new AudioFormat(16000, 16, 1, true, false);
+    /** What's playing now, so that turning sound off cuts it short. */
+    private static volatile Clip playing;
     private static final Map<String, Boolean> SWITCHES = new ConcurrentHashMap<>();
     /** One at a time, in order: a move is finished before "Your turn" starts. */
     private static final ExecutorService QUEUE = Executors.newSingleThreadExecutor(r -> {
@@ -48,12 +57,22 @@ final class Speech {
     }
 
     static boolean isOn(String what) {
-        return SWITCHES.computeIfAbsent(what, key -> prefs().getBoolean(key, true));
+        // Everything starts on but your own moves: you know what you've just done.
+        return SWITCHES.computeIfAbsent(what, key -> prefs().getBoolean(key, !YOURS.equals(key)));
+    }
+
+    /** Whether to say this kind of thing: its own switch is on, and so is sound as a whole. */
+    static boolean wants(String what) {
+        return isOn(ALL) && isOn(what);
     }
 
     static void setOn(String what, boolean on) {
         SWITCHES.put(what, on);
         prefs().putBoolean(what, on);
+        Clip clip = playing;
+        if (ALL.equals(what) && !on && clip != null) {
+            clip.stop();
+        }
     }
 
     static void terraformed() {
@@ -64,11 +83,11 @@ final class Speech {
         say("your-turn");
     }
 
-    /** A move an opponent has made: who ("opponent", or their color), and the game log's kind and name for it. */
+    /** A move someone has made: who ({@link #YOU}, "opponent", or an opponent's color), and the game log's kind and name for it. */
     record Move(String who, String kind, String name) {
     }
 
-    /** "Opponent plays Comet", "Red builds a city"; with several opponents, their color says which one. */
+    /** "You play Comet", "Opponent builds a city"; with several opponents, their color says which one. */
     static void move(Move move) {
         String[] clips = clipsFor(move, Speech::exists);
         if (clips.length > 0) {
@@ -81,17 +100,25 @@ final class Speech {
         String who = "who/" + move.who();
         String slug = slug(move.name());
         String card = "cards/" + slug;
-        String moves = "moves/" + move.kind();
+        String action = "actions/" + slug;
+        boolean yours = YOU.equals(move.who());
+        if (yours && !exists.test(who)) {
+            return new String[0]; // a bundle from before your own moves were announced
+        }
+        String folder = yours ? "yours/" : "moves/"; // "build a city", "builds a city"
+        String moves = folder + move.kind();
+        String other = folder + "other";
         return switch (move.kind()) {
             case "bonus" -> new String[0]; // someone else's trade, already announced
             case "card" -> new String[] {who + "-plays", exists.test(card) ? card : "moves/card"};
-            case "action", "corp-action" -> exists.test("actions/" + slug)
-                    ? new String[] {who + "-uses", "actions/" + slug} // "Birds action", so it isn't taken for playing the card
-                    : new String[] {who, exists.test(moves) ? moves : "moves/other"};
+            case "action", "corp-action" -> exists.test(action)
+                    ? new String[] {who + "-uses", action} // "Birds action", so it isn't taken for playing the card
+                    : exists.test(card) ? new String[] {who + "-uses", card, "words/action"}
+                    : new String[] {who, exists.test(moves) ? moves : other};
             case "project" -> "buildcolony".equals(slug) ? new String[0] // announced as a colony, with where
                     : new String[] {who, exists.test(moves + "-" + slug) ? moves + "-" + slug : moves};
             default -> new String[] {who, exists.test(moves + "-" + slug) ? moves + "-" + slug
-                    : exists.test(moves) ? moves : "moves/other"};
+                    : exists.test(moves) ? moves : other};
         };
     }
 
@@ -125,6 +152,9 @@ final class Speech {
 
     private static void say(String... clips) {
         QUEUE.submit(() -> {
+            if (!isOn(ALL)) {
+                return; // turned off while this was waiting its turn
+            }
             try {
                 play(pcm(List.of(clips)));
             } catch (Exception e) {
@@ -158,9 +188,15 @@ final class Speech {
                 }
             });
             clip.open(new AudioInputStream(new ByteArrayInputStream(pcm), FORMAT, pcm.length / FORMAT.getFrameSize()));
+            playing = clip;
+            if (!isOn(ALL)) {
+                return;
+            }
             clip.start();
             // Bounded, so a sound device that goes away can't hold up everything after it.
             done.await(clip.getMicrosecondLength() / 1000 + 1500, TimeUnit.MILLISECONDS);
+        } finally {
+            playing = null;
         }
     }
 }

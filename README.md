@@ -61,7 +61,7 @@ The page scales down to a phone. Scan the QR code in the header to open it on an
 - **Milestone progress:** how close you are to each milestone, from public information
 - **Colonies:** each colony tile's trade track, who has colonies there, and where trade fleets are parked
 - **Past games:** every game is saved, so you can reopen its boards, charts and log later
-- **Spoken turns:** the PC says "Your turn" when play comes round to you, and announces each move an opponent makes
+- **Spoken turns:** the PC says "Your turn" when play comes round to you, and announces moves; pick what you hear from the **Announcements** menu, or turn it all off
 - **Automatic updates:** the app tells you when a new version is ready to install
 
 ## What it tracks
@@ -80,7 +80,7 @@ Java 21 and Maven 3.9+.
 
 ```bash
 mvn package
-java -jar target/terraforming-mars-telemetry-1.2.16.jar
+java -jar target/terraforming-mars-telemetry-1.2.17.jar
 ```
 
 Or double-click `start.bat`. A browser tab opens at [http://127.0.0.1:8765/](http://127.0.0.1:8765/). Leave it on a second monitor while you play.

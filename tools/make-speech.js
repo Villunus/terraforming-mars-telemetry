@@ -68,6 +68,9 @@ for (const name of Object.values(MORE_CARDS).flat()) {
   playedCard(name);
   usedAction(name); // might not have one; there's no card text here to tell
 }
+start("who/you", "You |build a city.");
+start("who/you-plays", "You play |Comet.");
+start("who/you-uses", "You use |Birds action.");
 for (const card of cards) {
   playedCard(card.name);
   if (/\bAction\s*:/i.test(card.extra || "") || card.type === "corp") usedAction(card.name);
@@ -75,7 +78,6 @@ for (const card of cards) {
 
 // The rest of "Opponent ...", named as Speech.clipsFor looks them up: kind, then the log's name for it.
 const MOVES = {
-  "card": "a card",
   "other": "takes an action",
   "pass": "passes",
   "corp-action": "uses their corporation's action",
@@ -99,12 +101,20 @@ const MILESTONES = ["Terraformer", "Mayor", "Gardener", "Builder", "Planner", "D
 const AWARDS = ["Landlord", "Banker", "Scientist", "Thermalist", "Miner", "Cultivator", "Magnate", "Space Baron",
   "Eccentric", "Contractor", "Celebrity", "Industrialist", "Desert Settler", "Estate Dealer", "Benefactor", "Venuphile"];
 const COLONIES = ["Callisto", "Ceres", "Enceladus", "Europa", "Ganymede", "Io", "Luna", "Miranda", "Pluto", "Titan", "Triton"];
-for (const [name, text] of Object.entries(MOVES)) end("moves/" + name, `Opponent ${name === "card" ? "plays " : ""}|${text}.`);
-for (const name of MILESTONES) end("moves/milestone-" + slug(name), `Opponent |claims the ${name} milestone.`);
-for (const name of AWARDS) end("moves/award-" + slug(name), `Opponent |funds the ${name} award.`);
+/** The same move said of an opponent and of you: "builds a city", "build a city". */
+function move(name, text) {
+  end("moves/" + name, `Opponent |${text}.`);
+  const yours = text.replace("their", "your").replace(/^\w+/, (verb) => verb.replace(/(ss|ch)es$/, "$1").replace(/s$/, (s, at) =>
+    (verb[at - 1] === "s" ? s : "")));
+  end("yours/" + name, `You |${yours}.`);
+}
+end("moves/card", "Opponent plays |a card.");
+for (const [name, text] of Object.entries(MOVES)) move(name, text);
+for (const name of MILESTONES) move("milestone-" + slug(name), `claims the ${name} milestone`);
+for (const name of AWARDS) move("award-" + slug(name), `funds the ${name} award`);
 for (const name of COLONIES) {
-  end("moves/colony-" + slug(name), `Opponent |builds a colony on ${name}.`);
-  end("moves/trade-" + slug(name), `Opponent |trades with ${name}.`);
+  move("colony-" + slug(name), `builds a colony on ${name}`);
+  move("trade-" + slug(name), `trades with ${name}`);
 }
 
 function polly(ssml, file, ...output) {
@@ -213,8 +223,12 @@ function publish(out) {
 }
 
 async function main() {
+  if (process.argv.includes("--list")) {
+    for (const [name, clip] of clips) console.log(name, "=", clip.text);
+    return;
+  }
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "speech-"));
-  for (const dir of ["actions", "cards", "moves", "who", "words"]) fs.mkdirSync(path.join(OUT, dir), { recursive: true });
+  for (const dir of ["actions", "cards", "moves", "who", "words", "yours"]) fs.mkdirSync(path.join(OUT, dir), { recursive: true });
   const todo = [...clips].filter(([name]) => !fs.existsSync(path.join(OUT, name + ".wav")));
   let made = 0;
   const worker = async () => {
