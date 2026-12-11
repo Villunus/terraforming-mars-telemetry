@@ -12,6 +12,8 @@ public final class LogTailer implements Runnable {
     private final TurnVoice voice = new TurnVoice();
     /** How many of the game's announcements have been looked at. */
     private int heard;
+    /** Mars was already terraformed the last time we looked. */
+    private boolean terraformed;
     private volatile boolean running = true;
 
     public LogTailer(Path logFile, LogParser parser) {
@@ -27,6 +29,7 @@ public final class LogTailer implements Runnable {
     private void skipSpeech() {
         voice.skipCurrent(parser.state().yourTurn());
         heard = parser.state().announcementCount();
+        terraformed = parser.state().terraformed();
     }
 
     private void speak() {
@@ -41,6 +44,12 @@ public final class LogTailer implements Runnable {
             }
             heard = count;
         }
+        // After the move that did it, before whose turn is next. Either switch being on is enough.
+        boolean now = state.terraformed();
+        if (now && !terraformed && (Speech.isOn(Speech.MOVES) || Speech.isOn(Speech.TURNS))) {
+            Speech.terraformed();
+        }
+        terraformed = now;
         if (voice.update(state.yourTurn(), System.currentTimeMillis()) && Speech.isOn(Speech.TURNS)) {
             Speech.yourTurn();
         }

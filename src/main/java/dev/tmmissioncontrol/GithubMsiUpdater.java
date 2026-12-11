@@ -22,7 +22,6 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
-import java.time.LocalTime;
 import java.util.Base64;
 import java.util.Locale;
 import java.util.Properties;
@@ -59,7 +58,7 @@ public final class GithubMsiUpdater {
         return AVAILABLE.get();
     }
 
-    /** Silent startup check, then a quiet recheck at minutes 0, 20, and 40. */
+    /** Silent startup check, then a quiet recheck every 10 minutes that lights up the page's update button. */
     public static void start() {
         if (started) {
             return;
@@ -74,15 +73,7 @@ public final class GithubMsiUpdater {
             thread.setDaemon(true);
             return thread;
         });
-        int[] lastMinute = {-1};
-        scheduler.scheduleAtFixedRate(() -> {
-            int minute = LocalTime.now().getMinute();
-            if (minute % 20 != 0 || minute == lastMinute[0]) {
-                return;
-            }
-            lastMinute[0] = minute;
-            rememberIfNewer();
-        }, 60, 60, TimeUnit.SECONDS);
+        scheduler.scheduleWithFixedDelay(GithubMsiUpdater::rememberIfNewer, 10, 10, TimeUnit.MINUTES);
     }
 
     /** The page's Check for updates button: the newer version, or null when this is the latest. */

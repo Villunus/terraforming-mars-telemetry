@@ -156,6 +156,13 @@ public final class GameState {
         }
     }
 
+    /** Oxygen, temperature and oceans are all at their maximum. Venus doesn't count. */
+    public boolean terraformed() {
+        synchronized (lock) {
+            return oxygen >= 14 && temperature >= 8 && oceanLevel >= 9;
+        }
+    }
+
     /** Whether the game is waiting on you to take a turn. Never in solo, where every turn is yours. */
     public boolean yourTurn() {
         synchronized (lock) {

@@ -75,7 +75,14 @@ h1.brand { margin: 0; display: flex; align-items: center; gap: 12px; font-weight
 }
 .games-btn:hover, .games-btn[aria-expanded="true"], .games-btn[aria-pressed="true"] { color: var(--ink); border-color: var(--accent); }
 .games-btn[hidden] { display: none; }
-.games-btn.ready { color: #ffe08a; border-color: #c4922a; background: #3a2a0a; }
+.games-btn.ready, .games-btn.ready:hover { color: #1a1204; border-color: #ffd257; background: #ffd257; font-weight: 600; }
+@media (prefers-reduced-motion: no-preference) {
+  .games-btn.ready:not(:disabled) { animation: update-glow 2s ease-in-out infinite; }
+}
+@keyframes update-glow {
+  0%, 100% { box-shadow: 0 0 0 rgba(255, 210, 87, 0); }
+  50% { box-shadow: 0 0 14px rgba(255, 210, 87, 0.8); }
+}
 .games-btn:disabled { opacity: 0.7; cursor: wait; }
 a.games-btn { display: inline-block; text-decoration: none; }
 .games-panel { margin: 12px 0 0; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
