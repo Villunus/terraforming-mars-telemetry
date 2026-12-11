@@ -35,6 +35,14 @@ public final class GameState {
     public int humanId = 1;
     /** The seat the game is letting act right now; 0 or -1 when none. */
     public int allowedPlayer;
+    /** Whose turn the game last began. */
+    private int turnHolder;
+    /** How much of the game log had been written when that turn began. */
+    private int turnLogStart;
+    /** The generation each player last passed in. */
+    private final Map<Integer, Integer> passedIn = new LinkedHashMap<>();
+    /** How many times you've used both actions and play has come straight back, everyone else having passed. */
+    private int turnsKept;
     public final List<Integer> playerOrder = new ArrayList<>();
     public final Map<Integer, PlayerState> players = new LinkedHashMap<>();
     public final Map<Integer, PlacedTile> tiles = new LinkedHashMap<>();
@@ -93,6 +101,10 @@ public final class GameState {
             corpsRevealed = false;
             humanId = 1;
             allowedPlayer = 0;
+            turnHolder = 0;
+            turnLogStart = 0;
+            passedIn.clear();
+            turnsKept = 0;
             playerOrder.clear();
             players.clear();
             tiles.clear();
@@ -195,6 +207,33 @@ public final class GameState {
     /** Passing has no place in the game log, but is announced. */
     void addPass(int playerId) {
         announcements.add(new Announcement(playerId, "pass", ""));
+        passedIn.put(playerId, generation);
+    }
+
+    /** The game has moved on to the next turn, which may be the same player's again. */
+    void beginTurn(int playerId) {
+        boolean again = playerId == turnHolder && yourTurn() && actionsThisTurn() >= 2
+                && seatedPlayers().stream().allMatch(p -> p.human || passedIn.getOrDefault(p.id, 0) == generation);
+        if (again) {
+            turnsKept++;
+        }
+        turnHolder = playerId;
+        turnLogStart = playLog.size();
+    }
+
+    /** Actions taken since the turn began by whoever's turn it is. */
+    int actionsThisTurn() {
+        return (int) playLog.stream().skip(turnLogStart)
+                .filter(e -> e.playerId == turnHolder)
+                // A colony is logged after the move that built it, and a bonus comes from someone else's trade.
+                .filter(e -> !"colony".equals(e.kind) && !"bonus".equals(e.kind))
+                .count();
+    }
+
+    int turnsKept() {
+        synchronized (lock) {
+            return turnsKept;
+        }
     }
 
     private record Announcement(int playerId, String kind, String name) {

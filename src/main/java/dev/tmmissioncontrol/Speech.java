@@ -23,8 +23,8 @@ import javax.sound.sampled.LineEvent;
 
 /**
  * Speaks on this PC's speakers. The clips were made once with Amazon Polly (voice Matthew, tools/make-speech.js)
- * and come in the {@link SpeechBundle}, so nothing needs AWS while playing. "Your turn" and
- * "Mars is terraformed" also ship in the app.
+ * and come in the {@link SpeechBundle}, so nothing needs AWS while playing. "Your turn",
+ * "Still your turn" and "Mars is terraformed" also ship in the app.
  */
 final class Speech {
     /** The switches in the page's Announcements menu, which are also their names in the saved preferences. */
@@ -77,6 +77,10 @@ final class Speech {
 
     static void terraformed() {
         say("terraformed");
+    }
+
+    static void stillYourTurn() {
+        say("still-your-turn");
     }
 
     static void yourTurn() {

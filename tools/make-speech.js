@@ -35,6 +35,7 @@ const playedCard = (name) => end("cards/" + slug(name), `Opponent plays |${SAY[n
 const usedAction = (name) => end("actions/" + slug(name), `Opponent uses |${SAY[name] || name} action.`);
 
 whole("your-turn", "Your turn.");
+whole("still-your-turn", "Still your turn.");
 whole("terraformed", "Mars is terraformed.");
 end("words/action", "Opponent uses Birds |action."); // 1.2.13 adds this after a card's name
 for (const who of ["opponent", "blue", "green", "purple", "red", "yellow", "black"]) {

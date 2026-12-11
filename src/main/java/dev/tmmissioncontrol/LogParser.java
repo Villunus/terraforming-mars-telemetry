@@ -78,6 +78,8 @@ public final class LogParser {
     private static final Pattern TO_HAND = Pattern.compile("^ to player (\\d+) bank in AvailableActions");
     /** Game action types whose event dumps list cards leaving the hand by number. */
     private static final int SELL_CARDS = 12;
+    /** The game is moving to the next turn; the line after says whose. */
+    private boolean nextTurn;
     /** Ending a turn: TurnEndType says whether that was passing for the generation. */
     private static final int END_TURN = 1;
     private static final int PASS = 0;
@@ -267,9 +269,16 @@ public final class LogParser {
             if (m.find() && state.generation <= 1 && !"Actions".equals(state.phase)) {
                 setCurrentPlayer(Integer.parseInt(m.group(1)));
             }
+            if (line.contains("[GameWorkflow] Setting next players.")) {
+                nextTurn = true;
+            }
             m = ALLOWED_PLAYER.matcher(line);
             if (m.find()) {
                 state.allowedPlayer = Integer.parseInt(m.group(1));
+                if (nextTurn) {
+                    nextTurn = false;
+                    state.beginTurn(state.allowedPlayer);
+                }
             }
             m = CURRENT_PLAYER.matcher(line);
             if (m.find()) {

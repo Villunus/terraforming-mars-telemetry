@@ -14,6 +14,8 @@ public final class LogTailer implements Runnable {
     private int heard;
     /** Mars was already terraformed the last time we looked. */
     private boolean terraformed;
+    /** {@link GameState#turnsKept} the last time we looked. */
+    private int turnsKept;
     private volatile boolean running = true;
 
     public LogTailer(Path logFile, LogParser parser) {
@@ -30,6 +32,7 @@ public final class LogTailer implements Runnable {
         voice.skipCurrent(parser.state().yourTurn());
         heard = parser.state().announcementCount();
         terraformed = parser.state().terraformed();
+        turnsKept = parser.state().turnsKept();
     }
 
     private void speak() {
@@ -52,6 +55,14 @@ public final class LogTailer implements Runnable {
             Speech.terraformed();
         }
         terraformed = now;
+        int kept = state.turnsKept();
+        if (kept > turnsKept && state.yourTurn()) {
+            voice.skipCurrent(true); // not "Your turn" as well
+            if (Speech.wants(Speech.TURNS)) {
+                Speech.stillYourTurn();
+            }
+        }
+        turnsKept = kept;
         if (voice.update(state.yourTurn(), System.currentTimeMillis()) && Speech.wants(Speech.TURNS)) {
             Speech.yourTurn();
         }
