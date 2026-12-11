@@ -199,7 +199,7 @@
       "mc": 40
     },
     "production": {},
-    "extra": "Action:\n3 mc -> TR*\n(Action: If your Terraform Rating was raised this generations, you may pay 3 mc to raise it 1 step more.)",
+    "extra": "Action:\n3 mc -> TR*\n(Action: If your Terraform Rating was raised this generation, you may pay 3 mc to raise it 1 step more.)",
     "place": [],
     "req": {}
   },

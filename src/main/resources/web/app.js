@@ -166,7 +166,7 @@ function corpRuleText(raw) {
   if (!raw) return "";
   let text = String(raw).replace(/\s+/g, " ").trim();
   text = text.replace(/\s*-{2,}\s*Ed\. note:.*$/i, "").trim();
-  const bits = [...text.matchAll(/\((?:Effect|Action):[^)]+\)/gi)]
+  const bits = [...text.matchAll(/\((?:Effect|Action):(?:[^()]|\([^()]*\))+\)/gi)]
     .map((m) => m[0].slice(1, -1).trim())
     .filter(Boolean);
   if (bits.length) return bits.join(" ");
@@ -629,7 +629,7 @@ function resSym(rawKey, value, prod) {
 
 function benefitHtml(play) {
   const effectText = () => {
-    const text = play.effect.length > 110 ? play.effect.slice(0, 107) + "…" : play.effect;
+    const text = play.effect.length > 110 && play.colorLabel !== "Action" ? play.effect.slice(0, 107) + "…" : play.effect;
     return `<span class="banner-benefit-text">${escapeHtml(text)}</span>`;
   };
   // Robotic Workforce: its own text, then on the next line what it copied and the production that gave.
@@ -834,7 +834,7 @@ function logWhat(e) {
     case "action":
       return `used ${cardRef(e.name)}`;
     case "corp-action":
-      return `used ${escapeHtml(e.name)}`;
+      return `used ${cardRef(e.name)}`; // the popover gives the corporation's rules
     case "project":
       return `standard project: ${escapeHtml(prettyName(e.name))}`;
     case "convert":
@@ -1615,7 +1615,7 @@ function indexChartCards(players) {
       chartCards.set(String(c.name).toLowerCase(), c);
     }
     if (p.corporation && p.corporation !== "Unknown") {
-      chartCards.set(p.corporation.toLowerCase(), { name: p.corporation, tags: [], extra: corpRuleText(p.corpRules) });
+      chartCards.set(p.corporation.toLowerCase(), { name: p.corporation, tags: [], extra: corpRuleText(p.corpRules).replace(/\bmc\b/gi, "M€") });
     }
   }
 }

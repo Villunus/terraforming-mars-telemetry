@@ -274,6 +274,18 @@ public final class CardDatabase {
         return card.extra.replace('\n', ' ').replaceAll("\\s+", " ").trim();
     }
 
+    private static final java.util.regex.Pattern ACTION_RULE =
+            java.util.regex.Pattern.compile("\\(Action: ?((?:[^()]|\\([^()]*\\))+)\\)");
+
+    /** What a card's or corporation's action does, without the rest of its text: "Spend 7 M€ to ...". */
+    public String actionText(Card card) {
+        String text = cardText(card);
+        java.util.regex.Matcher m = ACTION_RULE.matcher(text);
+        int at = text.indexOf("Action: ");
+        String action = m.find() ? m.group(1) : at >= 0 ? text.substring(at + 8) : text;
+        return action.trim().replaceAll("(?i)\\bmc\\b", "M€");
+    }
+
     /** Cities that sit off Mars on their own reserved space (moons, orbit, Venus). */
     public static boolean offMarsCity(String cardName) {
         if (cardName == null) {

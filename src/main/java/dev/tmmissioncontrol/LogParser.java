@@ -1339,7 +1339,15 @@ public final class LogParser {
                 : (card != null ? card.colorLabel() : (preview ? "Confirming" : ""));
         play.playerColor = player.color;
         play.fromCard(card);
-        play.effect = card != null ? cards.cardText(card) : (preview ? "Waiting for confirm." : "");
+        if (name.startsWith("Using ")) { // what it cost and gave when it was played isn't what its action does
+            play.cost = null;
+            play.vp = null;
+            play.production.clear();
+            play.resources.clear();
+            play.effect = cards.actionText(card);
+        } else {
+            play.effect = card != null ? cards.cardText(card) : (preview ? "Waiting for confirm." : "");
+        }
         play.placing = placing;
         play.remember.addAll(cards.remember(card, placing, state.board));
         if ("Standard Project: Build Colony".equals(name)) {
