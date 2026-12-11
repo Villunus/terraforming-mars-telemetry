@@ -26,7 +26,7 @@ const clips = new Map([["your-turn", "Your turn."]]);
 for (const who of ["opponent", "blue", "green", "purple", "red", "yellow", "black"]) {
   clips.set(`who/${who}`, who);
   clips.set(`who/${who}-plays`, `${who} plays`);
-  clips.set(`who/${who}-uses`, `${who} uses`);
+  clips.set(`who/${who}-uses`, `${who} plays`); // 1.2.11 and 1.2.12 ask for this one before an action
 }
 // Cards the catalog doesn't have: promos it's missing, and expansions the Steam game may add. Only the name is needed.
 const MORE_CARDS = {
@@ -58,8 +58,8 @@ const MOVES = {
   "card": "a card",
   "other": "takes an action",
   "pass": "passes",
-  "corp-action": "uses their corporation's action",
-  "project": "uses a standard project",
+  "corp-action": "plays their corporation's action",
+  "project": "plays a standard project",
   "project-aquifer": "builds an aquifer",
   "project-city": "builds a city",
   "project-greenery": "plants a greenery",

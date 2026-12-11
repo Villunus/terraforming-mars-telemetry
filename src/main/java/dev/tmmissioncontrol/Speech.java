@@ -80,7 +80,7 @@ final class Speech {
         return switch (move.kind()) {
             case "bonus" -> new String[0]; // someone else's trade, already announced
             case "card" -> new String[] {who + "-plays", exists.test(card) ? card : "moves/card"};
-            case "action", "corp-action" -> exists.test(card) ? new String[] {who + "-uses", card}
+            case "action", "corp-action" -> exists.test(card) ? new String[] {who + "-plays", card}
                     : new String[] {who, exists.test(moves) ? moves : "moves/other"};
             case "project" -> "buildcolony".equals(slug) ? new String[0] // announced as a colony, with where
                     : new String[] {who, exists.test(moves + "-" + slug) ? moves + "-" + slug : moves};
